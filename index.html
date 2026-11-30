@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bugün Ne Giysem?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6edf3;--ink:#14213d;--card:#fff;--soft:#5b6b82;--accent:#3a7ca5;--sun:#f2c14e;--line:#c9d4e0}
+@media (prefers-color-scheme:dark){:root{--bg:#10192b;--ink:#eaf0f7;--card:#1a2740;--soft:#9fb0c7;--accent:#6bb1db;--line:#2c3c5a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.5}
+main{max-width:720px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(2rem,7vw,3.4rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:0 0 20px}
+form{display:flex;gap:8px;margin-bottom:28px}
+input{flex:1;font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+button{font:inherit;font-weight:700;padding:12px 20px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hero{background:var(--card);border-radius:20px;padding:28px;border:2px solid var(--line)}
+.place{color:var(--soft);margin:0}
+.big{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:8px 0 16px}
+.emojis{font-size:3.2rem;letter-spacing:.2em}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--soft);margin:16px 0 0}
+.facts b{color:var(--ink)}
+.tip{margin-top:16px;padding:12px 14px;border-left:5px solid var(--sun);background:var(--bg);border-radius:0 10px 10px 0}
+h2{font-size:1.2rem;margin:32px 0 12px}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.day{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.day .e{font-size:1.8rem}.day small{color:var(--soft)}
+.msg{color:var(--soft)}
+footer{margin-top:40px;color:var(--soft);font-size:.9rem}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Bugün ne giysem?</h1>
+  <form id="f">
+    <input id="city" value="Eskişehir" aria-label="Şehir adı" placeholder="Şehir yaz (ör. İzmir)">
+    <button>Göster</button>
+  </form>
+  <div id="out" class="msg">Yükleniyor…</div>
+  <footer>Veri: <a href="https://open-meteo.com/">Open-Meteo</a> (ücretsiz, API anahtarı gerekmez)</footer>
+</main>
+<script>
+const codes={0:['Açık','☀️'],1:['Az bulutlu','🌤️'],2:['Parçalı bulutlu','⛅'],3:['Kapalı','☁️'],45:['Sisli','🌫️'],48:['Sisli','🌫️'],51:['Çise','🌦️'],53:['Çise','🌦️'],55:['Çise','🌦️'],61:['Yağmurlu','🌧️'],63:['Yağmurlu','🌧️'],65:['Sağanak','🌧️'],71:['Karlı','🌨️'],73:['Karlı','🌨️'],75:['Yoğun kar','❄️'],80:['Sağanak','🌧️'],81:['Sağanak','🌧️'],82:['Şiddetli sağanak','⛈️'],95:['Fırtına','⛈️'],96:['Fırtına','⛈️'],99:['Fırtına','⛈️']};
+const info=c=>codes[c]||['Değişken','🌡️'];
+function outfit(t,code,wind,rain){
+  let top,emo,tip;
+  if(t<=0){top='Kalın mont, bere, eldiven ve atkı';emo='🧥🧣🧤';tip='Kat kat giyin; en içe termal bir şey iyi gider.';}
+  else if(t<=10){top='Mont ve kazak, altına uzun pantolon';emo='🧥🧶👖';tip='Sabah soğuk olabilir, kalın çorap giyin.';}
+  else if(t<=17){top='Hırka ya da ince ceket';emo='🧥👕👖';tip='Akşam serinler, yanınızda bir katman bulunsun.';}
+  else if(t<=24){top='Tişört ve rahat pantolon';emo='👕👖👟';tip='Tam yürüyüş havası.';}
+  else if(t<=30){top='Kısa kollu ve şort';emo='👕🩳🕶️';tip='Güneş gözlüğü ve şapka unutmayın.';}
+  else{top='En ince, açık renk kıyafetler';emo='🩳🧢💧';tip='Bol su için, öğle güneşinden kaçının.';}
+  if(rain>=50||[61,63,65,80,81,82,95,96,99,51,53,55].includes(code)){emo+='☂️';tip+=' Yağış var: şemsiye ya da yağmurluk alın.';}
+  if([71,73,75].includes(code)){emo+='🥾';tip+=' Kaygan olabilir, botla çıkın.';}
+  if(wind>=30){tip+=' Rüzgâr sert, rüzgârlık iyi olur.';}
+  return {top,emo,tip};
+}
+const out=document.getElementById('out');
+async function load(name){
+  out.className='msg';out.textContent='Yükleniyor…';
+  try{
+    const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name='+encodeURIComponent(name))).json();
+    if(!g.results){out.textContent='“'+name+'” bulunamadı. Yazımı kontrol edip tekrar dene.';return;}
+    const p=g.results[0];
+    const u='https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5';
+    const w=await (await fetch(u)).json();
+    const c=w.current,d=w.daily,[desc,ico]=info(c.weather_code);
+    const o=outfit(c.apparent_temperature,c.weather_code,c.wind_speed_10m,d.precipitation_probability_max[0]);
+    const days=d.time.map((t,i)=>{
+      const n=i?new Date(t).toLocaleDateString('tr-TR',{weekday:'short'}):'Bugün';
+      return '<div class="day"><small>'+n+'</small><div class="e">'+info(d.weather_code[i])[1]+'</div><b>'+Math.round(d.temperature_2m_max[i])+'°</b> <small>'+Math.round(d.temperature_2m_min[i])+'°</small></div>';
+    }).join('');
+    out.innerHTML='<section class="hero"><p class="place">'+p.name+(p.admin1?', '+p.admin1:'')+' · '+ico+' '+desc+'</p>'
+      +'<p class="big">'+o.top+'</p><div class="emojis" aria-hidden="true">'+o.emo+'</div>'
+      +'<p class="facts"><span><b>'+Math.round(c.temperature_2m)+'°C</b> sıcaklık</span><span><b>'+Math.round(c.apparent_temperature)+'°C</b> hissedilen</span><span><b>'+Math.round(c.wind_speed_10m)+' km/s</b> rüzgâr</span></p>'
+      +'<p class="tip">'+o.tip+'</p></section><h2>Önümüzdeki 5 gün</h2><div class="days">'+days+'</div>';
+  }catch(e){out.textContent='Veri alınamadı. İnternet bağlantını kontrol edip tekrar dene.';}
+}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('city').value.trim();if(v)load(v);});
+load('Eskişehir');
+</script>
+</body>
+</html>
